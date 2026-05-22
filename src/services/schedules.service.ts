@@ -19,7 +19,7 @@ type DB = SupabaseClient<Database>;
 export interface ScheduleFilters {
   sitioId?:  string | null;
   isActive?: boolean | null;
-  day?:      string | null;   // e.g. "Monday"
+  day?:      string | null;
 }
 
 export async function getSchedules(
@@ -48,7 +48,6 @@ export async function getSchedules(
 
   let results = (data ?? []) as unknown as ScheduleWithSitio[];
 
-  // Filter by day client-side (array contains)
   if (filters.day) {
     results = results.filter((s) =>
       s.collection_days.includes(filters.day!)
@@ -137,7 +136,7 @@ export async function updateSchedule(
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Schedules — delete (soft: set is_active = false)
+// Schedules — deactivate (soft delete)
 // ─────────────────────────────────────────────────────────────────────────────
 export async function deactivateSchedule(
   supabase: DB,
@@ -155,7 +154,9 @@ export async function deactivateSchedule(
   return { error: null };
 }
 
-// Hard delete — only used by admins who explicitly confirm
+// ─────────────────────────────────────────────────────────────────────────────
+// Schedules — hard delete
+// ─────────────────────────────────────────────────────────────────────────────
 export async function deleteSchedule(
   supabase: DB,
   id: string
@@ -172,15 +173,6 @@ export async function deleteSchedule(
   return { error: null };
 }
 
-const DEFAULT_SITIOS: Pick<SitioRow, "name">[] = [
-  { name: "Upper Tayong" },
-  { name: "Icy" },
-  { name: "Ibahan" },
-  { name: "Mahiga" },
-  { name: "Tayong Relocation" },
-  { name: "Banilad" },
-];
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Sitios — list (for dropdowns)
 // ─────────────────────────────────────────────────────────────────────────────
@@ -191,50 +183,39 @@ export async function getSitios(supabase: DB): Promise<SitioRow[]> {
     .order("name", { ascending: true });
 
   if (error) {
-    console.error("[getSitios]", error);
+    console.error("[getSitios] Failed to fetch sitios:", error.message);
     return [];
   }
 
-  const sitios = data ?? [];
-  if (sitios.length > 0) {
-    return sitios;
-  }
-
-  // If the DB is empty or unavailable, return the canonical sitio list for admin dropdowns.
-  return DEFAULT_SITIOS.map((sitio, index) => ({
-    id: `fallback-${index + 1}`,
-    name: sitio.name,
-    description: "",
-    created_at: new Date().toISOString(),
-  }));
+  return data ?? [];
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Calendar data — schedules that run on each day of a given month
-// Returns a map: "YYYY-MM-DD" → ScheduleWithSitio[]
+// Calendar — schedules mapped by date string "YYYY-MM-DD"
 // ─────────────────────────────────────────────────────────────────────────────
 export async function getSchedulesForMonth(
   supabase: DB,
   year: number,
-  month: number   // 0-indexed (Jan = 0)
+  month: number  // 0-indexed (0 = January)
 ): Promise<Map<string, ScheduleWithSitio[]>> {
-  // Fetch all active schedules
-  const schedules = await getSchedules(supabase, { isActive: true });
-
   const map = new Map<string, ScheduleWithSitio[]>();
+
+  const schedules = await getSchedules(supabase, { isActive: true });
+  if (!schedules.length) return map;
+
   const daysInMonth = new Date(year, month + 1, 0).getDate();
 
-  for (let d = 1; d <= daysInMonth; d++) {
-    const date    = new Date(year, month, d);
+  for (let day = 1; day <= daysInMonth; day++) {
+    const date    = new Date(year, month, day);
     const dayName = date.toLocaleDateString("en-US", { weekday: "long" }); // "Monday" etc.
-    const isoKey  = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    const dateKey = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 
-    const daySchedules = schedules.filter((s) =>
+    const matching = schedules.filter((s) =>
       s.collection_days.includes(dayName)
     );
 
-    if (daySchedules.length > 0) {
-      map.set(isoKey, daySchedules);
+    if (matching.length > 0) {
+      map.set(dateKey, matching);
     }
   }
 
