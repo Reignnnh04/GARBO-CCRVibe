@@ -287,7 +287,7 @@ export function generateScheduleAnnouncement(
   return [
     `📢 GARBO — Barangay Banilad`,
     ``,
-    `�-�️ Garbage Collection Schedule — ${formatDate(date)}`,
+    `🗑️ Garbage Collection Schedule — ${formatDate(date)}`,
     ``,
     `The following Sitios will be served today:`,
     ...lines,
