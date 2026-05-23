@@ -139,7 +139,7 @@ export function RegisterForm() {
             name="fullName"
             type="text"
             autoComplete="name"
-            placeholder="OPTIONAL — YOUR NAME"
+            placeholder="YOUR NAME"
             value={formData.fullName}
             onChange={handleChange}
             error={errors.fullName}

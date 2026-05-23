@@ -18,7 +18,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
 import getSupabaseBrowserClient from "../../supabase/client";
-import type { LoginSchema, ResetPasswordSchema, UpdatePasswordSchema } from "@/lib/validations/auth.schema";
+import type { LoginSchema, RegisterSchema, ResetPasswordSchema, UpdatePasswordSchema } from "@/lib/validations/auth.schema";
 import type { LoadingState } from "@/types/app.types";
 
 interface AuthState {
@@ -28,6 +28,7 @@ interface AuthState {
 }
 
 interface UseAuthReturn extends AuthState {
+  register:       (data: RegisterSchema)      => Promise<{ success: boolean; error?: string; needsEmailConfirmation?: boolean }>;
   login:          (data: LoginSchema)         => Promise<{ success: boolean; error?: string }>;
   logout:         ()                          => Promise<void>;
   resetPassword:  (data: ResetPasswordSchema) => Promise<{ success: boolean; error?: string }>;
@@ -65,6 +66,35 @@ export function useAuth(): UseAuthReturn {
 
     return () => subscription.unsubscribe();
   }, [supabase]);
+
+  // ── Register ─────────────────────────────────────────────────────────────────
+  const register = useCallback(
+    async (data: RegisterSchema): Promise<{ success: boolean; error?: string; needsEmailConfirmation?: boolean }> => {
+      setState((prev) => ({ ...prev, loading: true, error: null }));
+
+      const { data: authData, error } = await supabase.auth.signUp({
+        email: data.email,
+        password: data.password,
+        options: {
+          emailRedirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/login`,
+          data: {
+            full_name: data.fullName?.trim() || undefined,
+          },
+        },
+      });
+
+      if (error) {
+        const message = mapAuthError(error.message);
+        setState((prev) => ({ ...prev, loading: false, error: message }));
+        return { success: false, error: message };
+      }
+
+      const needsEmailConfirmation = Boolean(authData?.user && !authData?.session);
+      setState((prev) => ({ ...prev, loading: false }));
+      return { success: true, needsEmailConfirmation };
+    },
+    [supabase]
+  );
 
   // ── Login ──────────────────────────────────────────────────────────────────
   const login = useCallback(
@@ -146,6 +176,7 @@ export function useAuth(): UseAuthReturn {
 
   return {
     ...state,
+    register,
     login,
     logout,
     resetPassword,
