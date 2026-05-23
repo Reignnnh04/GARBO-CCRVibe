@@ -12,6 +12,8 @@ import { Badge }        from "@/components/atoms/Badge";
 import { Button }       from "@/components/atoms/Button";
 import { ScheduleForm } from "@/components/organisms/ScheduleForm";
 import { cn }           from "@/lib/utils/cn";
+import { formatPickupWindow } from "@/lib/utils/schedule-display";
+import { WasteCategoryPills } from "@/components/molecules/WasteCategoryPills";
 import type { ScheduleWithSitio } from "@/types/app.types";
 import type { SitioRow }          from "@/types/database.types";
 import { DAYS_OF_WEEK }           from "@/types/app.types";
@@ -184,6 +186,8 @@ export function ScheduleTable({ schedules, sitios, isLoading = false }: Schedule
                 <th>Sitio</th>
                 <th>Route Name</th>
                 <th>Collection Days</th>
+                <th>Time Window</th>
+                <th>Waste Category</th>
                 <th>Frequency</th>
                 <th>Status</th>
                 <th className="text-right">Actions</th>
@@ -212,6 +216,14 @@ export function ScheduleTable({ schedules, sitios, isLoading = false }: Schedule
                         </span>
                       ))}
                     </div>
+                  </td>
+
+                  <td className="text-sm text-[var(--color-text-secondary)] whitespace-nowrap">
+                    {formatPickupWindow(s.pickup_time_start, s.pickup_time_end)}
+                  </td>
+
+                  <td>
+                    <WasteCategoryPills categories={s.waste_categories ?? []} />
                   </td>
 
                   <td className="text-sm text-[var(--color-text-muted)]">
@@ -316,6 +328,8 @@ function ScheduleTableSkeleton() {
               <div className="h-5 w-10 rounded bg-[var(--color-border)]" />
               <div className="h-5 w-10 rounded bg-[var(--color-border)]" />
             </div>
+            <div className="h-3.5 w-28 rounded bg-[var(--color-border)]" />
+            <div className="h-3.5 w-24 rounded bg-[var(--color-border)]" />
             <div className="h-3.5 w-16 rounded bg-[var(--color-border)]" />
             <div className="h-5 w-16 rounded-full bg-[var(--color-border)]" />
             <div className="ml-auto flex gap-1">

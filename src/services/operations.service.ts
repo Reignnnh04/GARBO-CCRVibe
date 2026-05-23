@@ -180,7 +180,7 @@ export async function getOperationsSummary(
 
   const completed = data.filter((r) => r.status === "Completed").length;
   const delayed   = data.filter((r) => r.status === "Delayed").length;
-  const missed    = data.filter((r) => r.status === "Missed").length;
+  const missed    = data.filter((r) => r.status === "Cancelled").length;
   const pending   = data.filter((r) => r.status === "Pending").length;
   const total     = data.length;
 

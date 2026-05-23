@@ -77,6 +77,9 @@ export interface Database {
           route_name:      string;
           collection_days: string[];    // e.g. ["Monday","Thursday"]
           frequency:       string;      // e.g. "Bi-weekly"
+          pickup_time_start: string | null;  // TIME e.g. "06:00:00"
+          pickup_time_end:   string | null;  // TIME e.g. "10:00:00"
+          waste_categories:  string[];         // e.g. ["Biodegradable","Recyclable"]
           is_active:       boolean;
           created_at:      string;
           created_by:      string;      // FK → admins.id
@@ -87,6 +90,9 @@ export interface Database {
           route_name:      string;
           collection_days: string[];
           frequency?:      string;
+          pickup_time_start?: string | null;
+          pickup_time_end?:   string | null;
+          waste_categories?:  string[];
           is_active?:      boolean;
           created_at?:     string;
           created_by:      string;
@@ -97,6 +103,9 @@ export interface Database {
           route_name?:     string;
           collection_days?:string[];
           frequency?:      string;
+          pickup_time_start?: string | null;
+          pickup_time_end?:   string | null;
+          waste_categories?:  string[];
           is_active?:      boolean;
           created_at?:     string;
           created_by?:     string;
@@ -253,9 +262,10 @@ export interface Database {
 // ─────────────────────────────────────────────────────────────────────────────
 export type OperationStatus =
   | "Pending"
-  | "Completed"
+  | "Ongoing"
   | "Delayed"
-  | "Missed";
+  | "Cancelled"
+  | "Completed";
 
 export type IncidentType =
   | "Missed Collection"

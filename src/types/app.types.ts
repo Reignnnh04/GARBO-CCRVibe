@@ -18,6 +18,14 @@ import type {
 // Re-export enums for convenience
 export type { OperationStatus, IncidentType, AnnouncementType };
 
+export const OPERATION_STATUSES = [
+  "Pending",
+  "Ongoing",
+  "Delayed",
+  "Cancelled",
+  "Completed",
+] as const;
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Auth
 // ─────────────────────────────────────────────────────────────────────────────
@@ -64,9 +72,10 @@ export interface PaginatedResponse<T> {
 // ─────────────────────────────────────────────────────────────────────────────
 export interface DashboardKPIs {
   pendingRoutes:       number;
+  ongoingToday:        number;
   completedToday:      number;
   delayedToday:        number;
-  missedToday:         number;
+  cancelledToday:      number;
   completionRate:      number;   // percentage 0–100
   totalWasteKg:        number;   // month-to-date
   totalFuelL:          number;   // month-to-date
@@ -91,12 +100,24 @@ export interface ScheduleWithSitio extends ScheduleRow {
   sitio: Pick<SitioRow, "id" | "name">;
 }
 
+export const WASTE_CATEGORIES = [
+  "Biodegradable",
+  "Recyclable",
+  "Residual",
+  "Special Waste",
+] as const;
+
+export type WasteCategory = (typeof WASTE_CATEGORIES)[number];
+
 export interface ScheduleFormData {
-  sitio_id:        string;
-  route_name:      string;
-  collection_days: string[];
-  frequency:       string;
-  is_active:       boolean;
+  sitio_id:            string;
+  route_name:          string;
+  collection_days:     string[];
+  frequency:           string;
+  pickup_time_start:   string;
+  pickup_time_end:     string;
+  waste_categories:    string[];
+  is_active:           boolean;
 }
 
 export type DayOfWeek =

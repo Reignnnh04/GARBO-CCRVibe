@@ -9,6 +9,8 @@
 import { useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
+import { formatPickupWindow, formatPickupWindowCompact } from "@/lib/utils/schedule-display";
+import { WasteCategoryPills } from "@/components/molecules/WasteCategoryPills";
 import type { ScheduleWithSitio } from "@/types/app.types";
 import { buildCalendarGrid, formatMonthYear, toISODate, todayISO } from "@/lib/utils/date";
 
@@ -118,7 +120,7 @@ export function ScheduleCalendar({
               key={iso + i}
               onClick={() => setSelectedDate(isSelected ? null : iso)}
               className={cn(
-                "min-h-[72px] p-1.5 text-left border-b border-r border-[var(--color-border)]",
+                "min-h-[84px] p-1.5 text-left border-b border-r border-[var(--color-border)]",
                 "transition-colors duration-100 focus-visible:outline-none",
                 "focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--color-border-focus)]",
                 // Not current month
@@ -147,19 +149,42 @@ export function ScheduleCalendar({
 
               {/* Route pills */}
               <div className="space-y-0.5">
-                {daySchedules.slice(0, MAX_PILLS).map((s) => (
-                  <div
-                    key={s.id}
-                    className="truncate text-[10px] font-medium px-1.5 py-0.5 rounded"
-                    style={{
-                      background: "var(--color-primary)",
-                      color:      "var(--color-text-on-primary)",
-                    }}
-                    title={`${s.sitio.name} — ${s.route_name}`}
-                  >
-                    {s.sitio.name}
-                  </div>
-                ))}
+                {daySchedules.slice(0, MAX_PILLS).map((s) => {
+                  const timeLabel = formatPickupWindowCompact(s.pickup_time_start, s.pickup_time_end);
+                  const wasteCategories = s.waste_categories ?? [];
+                  return (
+                    <div
+                      key={s.id}
+                      className="rounded px-1 py-0.5"
+                      style={{
+                        background: "var(--color-primary)",
+                        color:      "var(--color-text-on-primary)",
+                      }}
+                      title={`${s.sitio.name} — ${s.route_name}${timeLabel ? ` · ${timeLabel}` : ""}`}
+                    >
+                      <div className="truncate text-[10px] font-medium leading-tight">
+                        {s.route_name}
+                      </div>
+                      {(timeLabel || wasteCategories.length > 0) && (
+                        <div className="mt-0.5 flex items-center gap-1 min-w-0">
+                          {timeLabel && (
+                            <span className="truncate text-[8px] opacity-90 leading-tight">
+                              {timeLabel}
+                            </span>
+                          )}
+                          {wasteCategories.length > 0 && (
+                            <WasteCategoryPills
+                              categories={wasteCategories}
+                              size="xs"
+                              max={2}
+                              className="shrink-0"
+                            />
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
                 {extra > 0 && (
                   <div className="text-[9px] text-[var(--color-text-muted)] pl-1">
                     +{extra} more
@@ -212,6 +237,16 @@ export function ScheduleCalendar({
                     <p className="text-xs text-[var(--color-text-muted)]">
                       {s.sitio.name} · {s.frequency}
                     </p>
+                    {(s.pickup_time_start && s.pickup_time_end) || (s.waste_categories ?? []).length > 0 ? (
+                      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+                        {s.pickup_time_start && s.pickup_time_end && (
+                          <span className="text-xs text-[var(--color-text-secondary)]">
+                            {formatPickupWindow(s.pickup_time_start, s.pickup_time_end)}
+                          </span>
+                        )}
+                        <WasteCategoryPills categories={s.waste_categories ?? []} />
+                      </div>
+                    ) : null}
                   </div>
                   <span
                     className="text-[10px] font-semibold px-2 py-0.5 rounded-full"

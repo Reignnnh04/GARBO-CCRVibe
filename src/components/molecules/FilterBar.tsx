@@ -153,7 +153,7 @@ export function OperationsFilterBar({
         <option value="Pending">Pending</option>
         <option value="Completed">Completed</option>
         <option value="Delayed">Delayed</option>
-        <option value="Missed">Missed</option>
+        <option value="Cancelled">Cancelled</option>
       </FilterSelect>
       <FilterResetButton onClick={onReset} />
     </FilterBarWrapper>

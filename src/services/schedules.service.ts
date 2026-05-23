@@ -78,12 +78,15 @@ export async function getScheduleById(
 // Schedules — create
 // ─────────────────────────────────────────────────────────────────────────────
 export interface CreateSchedulePayload {
-  sitio_id:        string;
-  route_name:      string;
-  collection_days: string[];
-  frequency:       string;
-  is_active:       boolean;
-  created_by:      string;
+  sitio_id:            string;
+  route_name:          string;
+  collection_days:     string[];
+  frequency:           string;
+  pickup_time_start:   string;
+  pickup_time_end:     string;
+  waste_categories:    string[];
+  is_active:           boolean;
+  created_by:          string;
 }
 
 export async function createSchedule(
@@ -108,11 +111,14 @@ export async function createSchedule(
 // Schedules — update
 // ─────────────────────────────────────────────────────────────────────────────
 export interface UpdateSchedulePayload {
-  sitio_id?:        string;
-  route_name?:      string;
-  collection_days?: string[];
-  frequency?:       string;
-  is_active?:       boolean;
+  sitio_id?:            string;
+  route_name?:          string;
+  collection_days?:     string[];
+  frequency?:           string;
+  pickup_time_start?:   string;
+  pickup_time_end?:     string;
+  waste_categories?:    string[];
+  is_active?:           boolean;
 }
 
 export async function updateSchedule(

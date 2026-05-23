@@ -10,7 +10,8 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database.types";
-import type { DashboardKPIs, RecentActivity } from "@/types/app.types";
+import type { DashboardKPIs, RecentActivity, OperationStatus } from "@/types/app.types";
+import { getSchedules } from "@/services/schedules.service";
 import { todayISO, currentMonthRange, daysAgoISO } from "@/lib/utils/date";
 
 type DB = SupabaseClient<Database>;
@@ -65,9 +66,10 @@ export async function getDashboardKPIs(supabase: DB): Promise<DashboardKPIs> {
   // ── Today's stats ────────────────────────────────────────────────────────
   const todayOps   = todayOpsResult.data ?? [];
   const pending    = todayOps.filter((o) => o.status === "Pending").length;
+  const ongoing    = todayOps.filter((o) => o.status === "Ongoing").length;
   const completed  = todayOps.filter((o) => o.status === "Completed").length;
   const delayed    = todayOps.filter((o) => o.status === "Delayed").length;
-  const missed     = todayOps.filter((o) => o.status === "Missed").length;
+  const cancelled  = todayOps.filter((o) => o.status === "Cancelled").length;
   const total      = todayOps.length;
   const completionRate = total > 0 ? Math.round((completed / total) * 100) : 0;
 
@@ -82,9 +84,10 @@ export async function getDashboardKPIs(supabase: DB): Promise<DashboardKPIs> {
 
   return {
     pendingRoutes:       pending,
+    ongoingToday:        ongoing,
     completedToday:      completed,
     delayedToday:        delayed,
-    missedToday:         missed,
+    cancelledToday:      cancelled,
     completionRate,
     totalWasteKg,
     totalFuelL,
@@ -108,7 +111,7 @@ export async function getRecentActivity(
       .from("daily_operations")
       .select("id, status, operation_date, sitios(name), updated_at")
       .gte("operation_date", since)
-      .in("status", ["Completed", "Delayed", "Missed"])
+      .in("status", ["Completed", "Delayed", "Cancelled", "Ongoing"])
       .order("updated_at", { ascending: false })
       .limit(limit),
 
@@ -210,45 +213,117 @@ export async function getWeeklyTrend(supabase: DB): Promise<DailyTrend[]> {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Today's scheduled routes (for the quick status overview table)
+// Today's collection routes with per-day status (merged from schedules + ops)
 // ─────────────────────────────────────────────────────────────────────────────
+export interface TodayCollectionRoute {
+  scheduleId:        string;
+  operationId:       string | null;
+  sitioId:           string;
+  sitioName:         string;
+  routeName:         string;
+  pickupTimeStart:   string | null;
+  pickupTimeEnd:     string | null;
+  wasteCategories:   string[];
+  status:            OperationStatus;
+  notes:             string | null;
+}
+
+export interface TodaySitioProgressRow {
+  scheduleId:        string;
+  operationId:       string | null;
+  sitioName:         string;
+  routeName:         string;
+  pickupTimeStart:   string | null;
+  pickupTimeEnd:     string | null;
+  status:            OperationStatus;
+  notes:             string | null;
+}
+
+function todayDayName(): string {
+  return new Date().toLocaleDateString("en-US", { weekday: "long" });
+}
+
+async function fetchTodayOpsBySchedule(
+  supabase: DB
+): Promise<Map<string, { id: string; status: string; notes: string | null }>> {
+  const { data } = await supabase
+    .from("daily_operations")
+    .select("id, schedule_id, status, notes")
+    .eq("operation_date", todayISO());
+
+  const map = new Map<string, { id: string; status: string; notes: string | null }>();
+  for (const row of data ?? []) {
+    map.set(row.schedule_id, {
+      id:     row.id,
+      status: row.status,
+      notes:  row.notes,
+    });
+  }
+  return map;
+}
+
+export async function getTodayCollectionRoutes(
+  supabase: DB
+): Promise<TodayCollectionRoute[]> {
+  const schedules = await getSchedules(supabase, {
+    isActive: true,
+    day:      todayDayName(),
+  });
+  const opsMap = await fetchTodayOpsBySchedule(supabase);
+
+  return schedules.map((s) => {
+    const op = opsMap.get(s.id);
+    return {
+      scheduleId:      s.id,
+      operationId:     op?.id ?? null,
+      sitioId:         s.sitio_id,
+      sitioName:       s.sitio.name,
+      routeName:       s.route_name,
+      pickupTimeStart: s.pickup_time_start,
+      pickupTimeEnd:   s.pickup_time_end,
+      wasteCategories: s.waste_categories ?? [],
+      status:          (op?.status ?? "Pending") as OperationStatus,
+      notes:           op?.notes ?? null,
+    };
+  });
+}
+
+export async function getTodaySitioProgress(
+  supabase: DB
+): Promise<TodaySitioProgressRow[]> {
+  const routes = await getTodayCollectionRoutes(supabase);
+  return routes.map((r) => ({
+    scheduleId:      r.scheduleId,
+    operationId:     r.operationId,
+    sitioName:       r.sitioName,
+    routeName:       r.routeName,
+    pickupTimeStart: r.pickupTimeStart,
+    pickupTimeEnd:   r.pickupTimeEnd,
+    status:          r.status,
+    notes:           r.notes,
+  }));
+}
+
+/** @deprecated Use getTodaySitioProgress — kept for legacy callers */
 export interface TodayRoute {
-  operationId:  string;
+  operationId:  string | null;
   scheduleId:   string;
   routeName:    string;
   sitioName:    string;
-  status:       import("@/types/app.types").OperationStatus;
+  status:       OperationStatus;
   fuelL:        number | null;
   wasteKg:      number | null;
 }
 
 export async function getTodayRoutes(supabase: DB): Promise<TodayRoute[]> {
-  const today = todayISO();
-
-  const { data } = await supabase
-    .from("daily_operations")
-    .select(`
-      id,
-      schedule_id,
-      status,
-      fuel_consumed_l,
-      waste_volume_kg,
-      sitios ( name ),
-      master_schedules ( route_name )
-    `)
-    .eq("operation_date", today)
-    .order("status", { ascending: true });
-
-  return (data ?? []).map((row) => ({
-    operationId: row.id,
-    scheduleId:  row.schedule_id,
-    routeName:
-      (row.master_schedules as { route_name: string } | null)?.route_name ??
-      "Unknown Route",
-    sitioName:
-      (row.sitios as { name: string } | null)?.name ?? "Unknown Sitio",
-    status:  row.status as import("@/types/app.types").OperationStatus,
-    fuelL:   row.fuel_consumed_l,
-    wasteKg: row.waste_volume_kg,
+  const rows = await getTodaySitioProgress(supabase);
+  return rows.map((r) => ({
+    operationId: r.operationId,
+    scheduleId:  r.scheduleId,
+    routeName:   r.routeName,
+    sitioName:   r.sitioName,
+    status:      r.status,
+    fuelL:       null,
+    wasteKg:     null,
   }));
 }

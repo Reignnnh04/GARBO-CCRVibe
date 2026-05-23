@@ -4,6 +4,11 @@ import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { usePublicRealtime } from "@/hooks/usePublicRealtime";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { formatPickupWindow } from "@/lib/utils/schedule-display";
+import { WasteCategoryPills } from "@/components/molecules/WasteCategoryPills";
+import { StatusPill, statusNeedsNotes } from "@/components/atoms/StatusPill";
+import { todayISO } from "@/lib/utils/date";
+import type { OperationStatus } from "@/types/app.types";
 import {
   Search, Calendar as CalendarIcon, ArrowUpRight, Megaphone,
   AlertTriangle, Trash2, RefreshCw, Leaf, ArrowLeft, ChevronDown,
@@ -21,11 +26,20 @@ function NavLink({ href, children }: { href: string; children: React.ReactNode }
   );
 }
 
-interface Props {
-  initialData: any[];
+interface TodayOp {
+  id:             string;
+  schedule_id:    string;
+  status:         string;
+  notes:          string | null;
+  operation_date: string;
 }
 
-export default function PublicFeedClient({ initialData }: Props) {
+interface Props {
+  initialData:     any[];
+  initialTodayOps: TodayOp[];
+}
+
+export default function PublicFeedClient({ initialData, initialTodayOps }: Props) {
   const { data } = usePublicRealtime(initialData);
 
   const [activeView,      setActiveView     ] = useState<"dashboard" | "announcements" | "calendar" | "live">("dashboard");
@@ -66,6 +80,28 @@ export default function PublicFeedClient({ initialData }: Props) {
     const sitioName = s.sitio?.name ?? "";
     return sitioName === selectedSitio || sitioName.includes(selectedSitio);
   });
+
+  const todayDayName = dayNames[today.getDay()];
+  const sitioSchedulesToday = sitioSchedules.filter((s: any) =>
+    (s.collection_days ?? []).includes(todayDayName)
+  );
+
+  const todayOpsMap = useMemo(() => {
+    const map = new Map<string, TodayOp>();
+    for (const op of initialTodayOps) {
+      map.set(op.schedule_id, op);
+    }
+    for (const item of data ?? []) {
+      if (
+        item.type === "live_op" &&
+        item.schedule_id &&
+        item.operation_date === todayISO()
+      ) {
+        map.set(item.schedule_id, item as TodayOp);
+      }
+    }
+    return map;
+  }, [initialTodayOps, data]);
 
   const nextCollectionDay = useMemo(() => {
     if (!sitioSchedules.length) return null;
@@ -157,9 +193,11 @@ export default function PublicFeedClient({ initialData }: Props) {
                       <div className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-bg-page)] p-5">
                         <p className="text-xs uppercase tracking-[0.2em] text-[var(--color-text-muted)]">Status</p>
                         <p className="mt-3 text-base font-semibold text-[var(--color-text-primary)]">
-                          {sitioSchedules.length > 0
-                            ? `${sitioSchedules.length} active route${sitioSchedules.length !== 1 ? "s" : ""} for ${selectedSitio}`
-                            : `No active routes found for ${selectedSitio}`}
+                          {sitioSchedulesToday.length > 0
+                            ? `${sitioSchedulesToday.length} route${sitioSchedulesToday.length !== 1 ? "s" : ""} today for ${selectedSitio}`
+                            : sitioSchedules.length > 0
+                              ? `No routes scheduled today for ${selectedSitio}`
+                              : `No active routes found for ${selectedSitio}`}
                         </p>
                       </div>
                       <div className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-bg-page)] p-5">
@@ -173,16 +211,57 @@ export default function PublicFeedClient({ initialData }: Props) {
                     </div>
 
                     {/* Collection days for selected sitio */}
-                    {sitioSchedules.length > 0 && (
+                    {sitioSchedulesToday.length > 0 && (
                       <div className="space-y-2">
-                        {sitioSchedules.map((s: any) => (
-                          <div key={s.id} className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-page)] px-4 py-3">
-                            <p className="text-sm font-semibold text-[var(--color-text-primary)]">{s.route_name}</p>
-                            <p className="text-xs text-[var(--color-text-muted)] mt-1">
-                              {(s.collection_days ?? []).join(" · ")} &nbsp;·&nbsp; {s.frequency}
-                            </p>
-                          </div>
-                        ))}
+                        {sitioSchedulesToday.map((s: any) => {
+                          const op = todayOpsMap.get(s.id);
+                          const status = (op?.status ?? "Pending") as OperationStatus;
+                          const showNote =
+                            Boolean(op?.notes?.trim()) && statusNeedsNotes(status);
+
+                          return (
+                            <div
+                              key={s.id}
+                              className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-page)] px-4 py-3"
+                            >
+                              <div className="flex flex-wrap items-center gap-2">
+                                <p className="text-sm font-semibold text-[var(--color-text-primary)]">
+                                  {s.route_name}
+                                </p>
+                                <StatusPill status={status} size="sm" />
+                              </div>
+                              <p className="text-xs text-[var(--color-text-muted)] mt-1">
+                                {(s.collection_days ?? []).join(" · ")} &nbsp;·&nbsp; {s.frequency}
+                              </p>
+                              {(s.pickup_time_start && s.pickup_time_end) ||
+                              (s.waste_categories ?? []).length > 0 ? (
+                                <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5">
+                                  {s.pickup_time_start && s.pickup_time_end && (
+                                    <span className="text-xs font-medium text-[var(--color-text-secondary)]">
+                                      {formatPickupWindow(s.pickup_time_start, s.pickup_time_end)}
+                                    </span>
+                                  )}
+                                  {s.pickup_time_start &&
+                                    s.pickup_time_end &&
+                                    (s.waste_categories ?? []).length > 0 && (
+                                      <span
+                                        className="text-xs text-[var(--color-text-muted)]"
+                                        aria-hidden="true"
+                                      >
+                                        ·
+                                      </span>
+                                    )}
+                                  <WasteCategoryPills categories={s.waste_categories ?? []} />
+                                </div>
+                              ) : null}
+                              {showNote && (
+                                <p className="mt-2 text-xs text-[var(--color-text-secondary)] italic">
+                                  {op!.notes}
+                                </p>
+                              )}
+                            </div>
+                          );
+                        })}
                       </div>
                     )}
                   </div>

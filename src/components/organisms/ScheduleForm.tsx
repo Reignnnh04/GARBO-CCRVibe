@@ -16,11 +16,17 @@ import { Input }     from "@/components/atoms/Input";
 import { Label }     from "@/components/atoms/Label";
 import { FormGroup } from "@/components/molecules/FormGroup";
 import { cn } from "@/lib/utils/cn";
-import { DAYS_OF_WEEK } from "@/types/app.types";
+import { DAYS_OF_WEEK, WASTE_CATEGORIES } from "@/types/app.types";
 import type { SitioRow } from "@/types/database.types";
 import type { ScheduleWithSitio, ScheduleFormData } from "@/types/app.types";
 
 const FREQUENCIES = ["Weekly", "Bi-weekly", "Monthly"] as const;
+
+/** Postgres TIME → value for `<input type="time">` (HH:MM). */
+function toTimeInputValue(t: string | null | undefined): string {
+  if (!t) return "";
+  return t.slice(0, 5);
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Props
@@ -36,11 +42,14 @@ interface ScheduleFormProps {
 // Default form state
 // ─────────────────────────────────────────────────────────────────────────────
 const DEFAULT: ScheduleFormData = {
-  sitio_id:        "",
-  route_name:      "",
-  collection_days: [],
-  frequency:       "Weekly",
-  is_active:       true,
+  sitio_id:            "",
+  route_name:          "",
+  collection_days:     [],
+  frequency:           "Weekly",
+  pickup_time_start:   "",
+  pickup_time_end:     "",
+  waste_categories:    [],
+  is_active:           true,
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -58,11 +67,14 @@ export function ScheduleForm({
   const [form, setForm]         = useState<ScheduleFormData>(
     schedule
       ? {
-          sitio_id:        schedule.sitio_id,
-          route_name:      schedule.route_name,
-          collection_days: schedule.collection_days,
-          frequency:       schedule.frequency,
-          is_active:       schedule.is_active,
+          sitio_id:            schedule.sitio_id,
+          route_name:          schedule.route_name,
+          collection_days:     schedule.collection_days,
+          frequency:           schedule.frequency,
+          pickup_time_start:   toTimeInputValue(schedule.pickup_time_start),
+          pickup_time_end:     toTimeInputValue(schedule.pickup_time_end),
+          waste_categories:    schedule.waste_categories ?? [],
+          is_active:           schedule.is_active,
         }
       : DEFAULT
   );
@@ -84,12 +96,33 @@ export function ScheduleForm({
     setErrors((prev) => ({ ...prev, collection_days: undefined }));
   }
 
+  function toggleWasteCategory(category: string) {
+    setForm((prev) => ({
+      ...prev,
+      waste_categories: prev.waste_categories.includes(category)
+        ? prev.waste_categories.filter((c) => c !== category)
+        : [...prev.waste_categories, category],
+    }));
+    setErrors((prev) => ({ ...prev, waste_categories: undefined }));
+  }
+
   function validate(): boolean {
     const newErrors: typeof errors = {};
     if (!form.sitio_id)              newErrors.sitio_id        = "Please select a Sitio.";
     if (!form.route_name.trim())     newErrors.route_name      = "Route name is required.";
     if (form.collection_days.length === 0)
                                      newErrors.collection_days = "Select at least one collection day.";
+    if (!form.pickup_time_start)     newErrors.pickup_time_start = "Pickup start time is required.";
+    if (!form.pickup_time_end)       newErrors.pickup_time_end   = "Pickup end time is required.";
+    if (
+      form.pickup_time_start &&
+      form.pickup_time_end &&
+      form.pickup_time_end <= form.pickup_time_start
+    ) {
+      newErrors.pickup_time_end = "End time must be after start time.";
+    }
+    if (form.waste_categories.length === 0)
+                                     newErrors.waste_categories = "Select at least one waste category.";
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   }
@@ -257,6 +290,75 @@ export function ScheduleForm({
                 {errors.collection_days && (
                   <p className="mt-1.5 text-xs text-[var(--color-danger)]" role="alert">
                     ⚠ {errors.collection_days}
+                  </p>
+                )}
+              </div>
+
+              {/* Pickup time window */}
+              <div>
+                <Label required>Pickup Time Window</Label>
+                <div className="flex items-center gap-3 mt-1">
+                  <FormGroup label="Start" htmlFor="pickup_time_start" error={errors.pickup_time_start}>
+                    <Input
+                      id="pickup_time_start"
+                      type="time"
+                      value={form.pickup_time_start}
+                      onChange={(e) => {
+                        setForm((p) => ({ ...p, pickup_time_start: e.target.value }));
+                        setErrors((p) => ({ ...p, pickup_time_start: undefined, pickup_time_end: undefined }));
+                      }}
+                      disabled={isLoading}
+                      error={errors.pickup_time_start}
+                    />
+                  </FormGroup>
+                  <span className="text-sm text-[var(--color-text-muted)] pt-5">to</span>
+                  <FormGroup label="End" htmlFor="pickup_time_end" error={errors.pickup_time_end}>
+                    <Input
+                      id="pickup_time_end"
+                      type="time"
+                      value={form.pickup_time_end}
+                      onChange={(e) => {
+                        setForm((p) => ({ ...p, pickup_time_end: e.target.value }));
+                        setErrors((p) => ({ ...p, pickup_time_end: undefined }));
+                      }}
+                      disabled={isLoading}
+                      error={errors.pickup_time_end}
+                    />
+                  </FormGroup>
+                </div>
+              </div>
+
+              {/* Waste categories */}
+              <div>
+                <Label required>Waste Category</Label>
+                <div className="flex flex-wrap gap-2 mt-1">
+                  {WASTE_CATEGORIES.map((category) => {
+                    const checked = form.waste_categories.includes(category);
+                    return (
+                      <button
+                        key={category}
+                        type="button"
+                        onClick={() => toggleWasteCategory(category)}
+                        disabled={isLoading}
+                        className={cn(
+                          "px-3 py-1.5 rounded-md text-sm font-medium transition-all duration-150",
+                          "border focus-visible:outline-none focus-visible:ring-2",
+                          "focus-visible:ring-[var(--color-border-focus)] focus-visible:ring-offset-1",
+                          checked
+                            ? "bg-[var(--color-primary)] text-[var(--color-text-on-primary)] border-[var(--color-primary)]"
+                            : "bg-[var(--color-bg-page)] text-[var(--color-text-secondary)] border-[var(--color-border)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
+                        )}
+                        aria-pressed={checked}
+                        aria-label={`${checked ? "Remove" : "Add"} ${category}`}
+                      >
+                        {category}
+                      </button>
+                    );
+                  })}
+                </div>
+                {errors.waste_categories && (
+                  <p className="mt-1.5 text-xs text-[var(--color-danger)]" role="alert">
+                    ⚠ {errors.waste_categories}
                   </p>
                 )}
               </div>

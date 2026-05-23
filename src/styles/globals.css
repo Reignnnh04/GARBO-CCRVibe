@@ -69,6 +69,12 @@
   --status-pending:         #9E9E9E;
   --status-pending-bg:      #F5F5F5;
   --status-pending-text:    #424242;
+  --status-ongoing:         #2196F3;
+  --status-ongoing-bg:      #E3F2FD;
+  --status-ongoing-text:    #0D47A1;
+  --status-cancelled:       #F44336;
+  --status-cancelled-bg:    #FFEBEE;
+  --status-cancelled-text:  #B71C1C;
 
   /* Typography */
   --font-heading:           "Besley", Georgia, serif;

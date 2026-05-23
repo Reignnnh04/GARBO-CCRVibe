@@ -33,8 +33,9 @@ interface DaySummaryBarProps {
 function DaySummaryBar({ operations }: DaySummaryBarProps) {
   const total     = operations.length;
   const completed = operations.filter((o) => o.status === "Completed").length;
+  const ongoing   = operations.filter((o) => o.status === "Ongoing").length;
   const delayed   = operations.filter((o) => o.status === "Delayed").length;
-  const missed    = operations.filter((o) => o.status === "Missed").length;
+  const cancelled = operations.filter((o) => o.status === "Cancelled").length;
   const pending   = operations.filter((o) => o.status === "Pending").length;
   const rate      = total > 0 ? Math.round((completed / total) * 100) : 0;
 
@@ -51,8 +52,9 @@ function DaySummaryBar({ operations }: DaySummaryBarProps) {
       <span className="text-[var(--color-text-muted)]">·</span>
       {[
         { label: "Completed", count: completed, color: "var(--status-completed-text)" },
+        { label: "Ongoing",   count: ongoing,   color: "var(--status-ongoing-text)"   },
         { label: "Delayed",   count: delayed,   color: "var(--status-delayed-text)"   },
-        { label: "Missed",    count: missed,    color: "var(--status-missed-text)"    },
+        { label: "Cancelled", count: cancelled, color: "var(--status-cancelled-text)" },
         { label: "Pending",   count: pending,   color: "var(--color-text-muted)"      },
       ].map(({ label, count, color }) => count > 0 && (
         <span key={label} style={{ color }} className="font-medium text-xs">
@@ -189,10 +191,10 @@ export function OperationsTable({
             <Button
               size="sm"
               variant="outline"
-              onClick={() => handleBulkUpdate("Missed")}
+              onClick={() => handleBulkUpdate("Cancelled")}
               isLoading={bulkLoading}
             >
-              Mark Missed
+              Mark Cancelled
             </Button>
             <Button
               size="sm"

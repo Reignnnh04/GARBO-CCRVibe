@@ -2,12 +2,11 @@
 
 /**
  * GARBO — StatusPill Atom
- * SRS §3.2.1.1 — High-contrast status colors (Green/Red) for readability.
  * Maps OperationStatus → coloured pill with dot indicator.
  */
 
 import { cn } from "@/lib/utils/cn";
-import type { OperationStatus } from "@/types/app.types";
+import { OPERATION_STATUSES, type OperationStatus } from "@/types/app.types";
 
 interface StatusPillProps {
   status:     OperationStatus;
@@ -16,17 +15,23 @@ interface StatusPillProps {
   className?: string;
 }
 
-// Config table — keeps colour logic in one place
 const STATUS_CONFIG: Record<
   OperationStatus,
   { label: string; bg: string; text: string; border: string; dot: string }
 > = {
-  Completed: {
-    label:  "Completed",
-    bg:     "var(--status-completed-bg)",
-    text:   "var(--status-completed-text)",
-    border: "var(--status-completed)",
-    dot:    "var(--status-completed)",
+  Pending: {
+    label:  "Pending",
+    bg:     "var(--status-pending-bg)",
+    text:   "var(--status-pending-text)",
+    border: "var(--status-pending)",
+    dot:    "var(--status-pending)",
+  },
+  Ongoing: {
+    label:  "Ongoing",
+    bg:     "var(--status-ongoing-bg)",
+    text:   "var(--status-ongoing-text)",
+    border: "var(--status-ongoing)",
+    dot:    "var(--status-ongoing)",
   },
   Delayed: {
     label:  "Delayed",
@@ -35,19 +40,19 @@ const STATUS_CONFIG: Record<
     border: "var(--status-delayed)",
     dot:    "var(--status-delayed)",
   },
-  Missed: {
-    label:  "Missed",
-    bg:     "var(--status-missed-bg)",
-    text:   "var(--status-missed-text)",
-    border: "var(--status-missed)",
-    dot:    "var(--status-missed)",
+  Cancelled: {
+    label:  "Cancelled",
+    bg:     "var(--status-cancelled-bg)",
+    text:   "var(--status-cancelled-text)",
+    border: "var(--status-cancelled)",
+    dot:    "var(--status-cancelled)",
   },
-  Pending: {
-    label:  "Pending",
-    bg:     "var(--status-pending-bg)",
-    text:   "var(--status-pending-text)",
-    border: "var(--status-pending)",
-    dot:    "var(--status-pending)",
+  Completed: {
+    label:  "Completed",
+    bg:     "var(--status-completed-bg)",
+    text:   "var(--status-completed-text)",
+    border: "var(--status-completed)",
+    dot:    "var(--status-completed)",
   },
 };
 
@@ -62,15 +67,14 @@ export function StatusPill({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 font-semibold rounded-full whitespace-nowrap",
-        "border",
-        size === "sm" ? "text-[10px] px-2   py-0.5" : "text-xs px-2.5 py-1",
+        "inline-flex items-center gap-1.5 font-semibold rounded-full whitespace-nowrap border",
+        size === "sm" ? "text-[10px] px-2 py-0.5" : "text-xs px-2.5 py-1",
         className
       )}
       style={{
-        background:   config.bg,
-        color:        config.text,
-        borderColor:  config.border,
+        background:  config.bg,
+        color:       config.text,
+        borderColor: config.border,
       }}
     >
       {showDot && (
@@ -86,10 +90,8 @@ export function StatusPill({
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Inline select for updating status directly in a table row
+// Inline select for updating status in a table row
 // ─────────────────────────────────────────────────────────────────────────────
-const ALL_STATUSES: OperationStatus[] = ["Pending", "Completed", "Delayed", "Missed"];
-
 interface StatusSelectProps {
   value:      OperationStatus;
   onChange:   (status: OperationStatus) => void;
@@ -115,8 +117,7 @@ export function StatusSelect({
         "cursor-pointer appearance-none",
         "focus:outline-none focus:ring-2 focus:ring-[var(--color-border-focus)] focus:ring-offset-1",
         "transition-colors duration-150",
-        "disabled:opacity-50 disabled:cursor-not-allowed",
-        "pr-6",  // extra padding for dropdown arrow
+        "disabled:opacity-50 disabled:cursor-not-allowed pr-6",
         className
       )}
       style={{
@@ -126,11 +127,65 @@ export function StatusSelect({
       }}
       aria-label={`Status: ${value}`}
     >
-      {ALL_STATUSES.map((s) => (
-        <option key={s} value={s}>
-          {s}
-        </option>
+      {OPERATION_STATUSES.map((s) => (
+        <option key={s} value={s}>{s}</option>
       ))}
     </select>
   );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Compact button group for one-click status changes
+// ─────────────────────────────────────────────────────────────────────────────
+interface StatusButtonGroupProps {
+  value:      OperationStatus;
+  onChange:   (status: OperationStatus) => void;
+  disabled?:  boolean;
+  className?: string;
+}
+
+export function StatusButtonGroup({
+  value,
+  onChange,
+  disabled,
+  className,
+}: StatusButtonGroupProps) {
+  return (
+    <div
+      className={cn("flex flex-wrap gap-1", className)}
+      role="group"
+      aria-label="Route status"
+    >
+      {OPERATION_STATUSES.map((s) => {
+        const active = value === s;
+        const config = STATUS_CONFIG[s];
+        return (
+          <button
+            key={s}
+            type="button"
+            disabled={disabled}
+            onClick={() => onChange(s)}
+            className={cn(
+              "px-2 py-0.5 rounded-full text-[10px] font-semibold border transition-all",
+              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)]",
+              "disabled:opacity-50 disabled:cursor-not-allowed",
+              active ? "shadow-sm" : "opacity-70 hover:opacity-100"
+            )}
+            style={{
+              background:  active ? config.bg : "var(--color-bg-page)",
+              color:       active ? config.text : "var(--color-text-muted)",
+              borderColor: active ? config.border : "var(--color-border)",
+            }}
+            aria-pressed={active}
+          >
+            {s}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function statusNeedsNotes(status: OperationStatus): boolean {
+  return status === "Delayed" || status === "Cancelled";
 }

@@ -6,7 +6,7 @@ import type { ApiResponse }              from "@/types/app.types";
 
 const bulkSchema = z.object({
   ids:    z.array(z.string().uuid()).min(1, "At least one operation ID required").max(100),
-  status: z.enum(["Pending", "Completed", "Delayed", "Missed"]),
+  status: z.enum(["Pending", "Ongoing", "Delayed", "Cancelled", "Completed"]),
 });
 
 /**

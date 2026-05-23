@@ -9,7 +9,7 @@ import type { ApiResponse } from "@/types/app.types";
  *   ?date=YYYY-MM-DD  (default: today)
  *   ?from=YYYY-MM-DD&to=YYYY-MM-DD
  *   ?sitioId=uuid
- *   ?status=Pending|Completed|Delayed|Missed
+ *   ?status=Pending|Ongoing|Delayed|Cancelled|Completed
  *   ?page=1&pageSize=20
  */
 export async function GET(request: NextRequest): Promise<NextResponse<ApiResponse>> {

@@ -19,7 +19,7 @@ import { StatusPill }   from "@/components/atoms/StatusPill";
 import { cn }           from "@/lib/utils/cn";
 import type { OperationWithDetails, OperationStatus } from "@/types/app.types";
 
-const STATUSES: OperationStatus[] = ["Pending", "Completed", "Delayed", "Missed"];
+const STATUSES: OperationStatus[] = ["Pending", "Ongoing", "Delayed", "Cancelled", "Completed"];
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Props

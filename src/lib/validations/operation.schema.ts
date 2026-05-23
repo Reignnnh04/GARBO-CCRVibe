@@ -2,13 +2,14 @@
  * GARBO — Operation Validation Schema
  */
 import { z } from "zod";
+import { OPERATION_STATUSES } from "@/types/app.types";
 
-const OPERATION_STATUSES = ["Pending", "Completed", "Delayed", "Missed"] as const;
+const statusEnum = z.enum(OPERATION_STATUSES, {
+  required_error: "Status is required",
+});
 
 export const updateOperationSchema = z.object({
-  status: z.enum(OPERATION_STATUSES, {
-    required_error: "Status is required",
-  }),
+  status: statusEnum,
   fuel_consumed_l: z
     .number({ invalid_type_error: "Enter a valid number" })
     .min(0, "Fuel cannot be negative")
@@ -28,4 +29,17 @@ export const updateOperationSchema = z.object({
     .optional(),
 });
 
+export const upsertOperationSchema = z.object({
+  schedule_id:    z.string().uuid("Invalid schedule"),
+  sitio_id:       z.string().uuid("Invalid sitio"),
+  operation_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid date"),
+  status:         statusEnum,
+  notes: z
+    .string()
+    .max(500, "Notes must be under 500 characters")
+    .nullable()
+    .optional(),
+});
+
 export type UpdateOperationSchema = z.infer<typeof updateOperationSchema>;
+export type UpsertOperationSchema = z.infer<typeof upsertOperationSchema>;

@@ -46,7 +46,7 @@ export async function getMonthlyReport(
   const total     = ops.length;
   const completed = ops.filter((o) => o.status === "Completed").length;
   const delayed   = ops.filter((o) => o.status === "Delayed").length;
-  const missed    = ops.filter((o) => o.status === "Missed").length;
+  const missed    = ops.filter((o) => o.status === "Cancelled").length;
 
   // ── Weekly breakdown ──────────────────────────────────────────────────────
   const weekMap = new Map<string, { completed: number; delayed: number; missed: number; total: number }>();
@@ -63,7 +63,7 @@ export async function getMonthlyReport(
     entry.total++;
     if (op.status === "Completed") entry.completed++;
     else if (op.status === "Delayed")   entry.delayed++;
-    else if (op.status === "Missed")    entry.missed++;
+    else if (op.status === "Cancelled") entry.missed++;
     weekMap.set(key, entry);
   }
 
@@ -91,7 +91,7 @@ export async function getMonthlyReport(
     entry.wasteKg += op.waste_volume_kg ?? 0;
     if (op.status === "Completed") entry.completed++;
     else if (op.status === "Delayed") entry.delayed++;
-    else if (op.status === "Missed")  entry.missed++;
+    else if (op.status === "Cancelled") entry.missed++;
     sitioMap.set(op.sitio_id, entry);
   }
 

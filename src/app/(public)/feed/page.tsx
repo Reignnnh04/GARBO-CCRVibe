@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import PublicFeedClient from "./PublicFeedClient";
+import { todayISO } from "@/lib/utils/date";
 
 // Uses the public anon key — safe for server-side public reads
 function createPublicSupabase() {
@@ -12,7 +13,10 @@ function createPublicSupabase() {
 export default async function FeedPage() {
   const supabase = createPublicSupabase();
 
-  const [{ data: schedules }, { data: announcements }] = await Promise.all([
+  const today = todayISO();
+
+  const [{ data: schedules }, { data: announcements }, { data: todayOps }] =
+    await Promise.all([
     supabase
       .from("master_schedules")
       .select("*, sitio:sitios(id, name)")
@@ -23,6 +27,10 @@ export default async function FeedPage() {
       .select("*")
       .eq("is_active", true)
       .order("created_at", { ascending: false }),
+    supabase
+      .from("daily_operations")
+      .select("id, schedule_id, status, notes, operation_date")
+      .eq("operation_date", today),
   ]);
 
   // Shape the data as a flat array with `type` discriminators
@@ -32,5 +40,10 @@ export default async function FeedPage() {
     ...(announcements ?? []).map((a) => ({ ...a, type: "announcement" as const })),
   ];
 
-  return <PublicFeedClient initialData={initialData} />;
+  return (
+    <PublicFeedClient
+      initialData={initialData}
+      initialTodayOps={todayOps ?? []}
+    />
+  );
 }
