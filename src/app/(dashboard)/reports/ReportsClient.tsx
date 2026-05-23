@@ -24,6 +24,9 @@ export function ReportsClient({
   const [report,   setReport  ] = useState<MonthlyReport>(initialReport);
   const [month,    setMonth   ] = useState(initialMonth);
   const [loading,  setLoading ] = useState(false);
+  const [search, setSearch] = useState("");
+  const [selectedSitio, setSelectedSitio] = useState("All Sitios");
+  const [dateRange, setDateRange] = useState("This Month");
 
   async function handleMonthChange(newMonth: string) {
     if (newMonth === month) return;
@@ -47,6 +50,45 @@ export function ReportsClient({
       <div className="page-header mb-6">
         <h2 className="page-header__title">Reports</h2>
         <p className="page-header__subtitle">
+         <div className="flex gap-3 mt-4 flex-wrap">
+
+  {/* SEARCH */}
+  <input
+    type="text"
+    placeholder="Search sitio..."
+    value={search}
+    onChange={(e) => setSearch(e.target.value)}
+    className="border p-2 rounded"
+  />
+
+  {/* SITIO FILTER */}
+  <select
+    value={selectedSitio}
+    onChange={(e) => setSelectedSitio(e.target.value)}
+    className="border p-2 rounded"
+  >
+    <option>All Sitios</option>
+    <option>Upper Tayong</option>
+    <option>Icy</option>
+    <option>Ibahan</option>
+    <option>Mahiga</option>
+    <option>Tayong Relocation</option>
+    <option>Banilad</option>
+  </select>
+
+  {/* DATE RANGE */}
+  <select
+    value={dateRange}
+    onChange={(e) => setDateRange(e.target.value)}
+    className="border p-2 rounded"
+  >
+    <option>Today</option>
+    <option>This Week</option>
+    <option>This Month</option>
+    <option>This Year</option>
+  </select>
+
+</div>
           Monthly performance data · Export to CSV or PDF
         </p>
       </div>
@@ -57,6 +99,9 @@ export function ReportsClient({
         selectedMonth={month}
         onMonthChange={handleMonthChange}
         isLoading={loading}
+        search={search}
+        selectedSitio={selectedSitio}
+        dateRange={dateRange}
       />
     </div>
   );

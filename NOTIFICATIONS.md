@@ -1,13 +1,13 @@
-# Notifications Module
+Notifications
 
-## Purpose
+Purpose
 To alert users and administrators about important system events.
 
-## Types of Notifications
+Types of Notifications
 - Bin full alerts  
 - Missed collection alerts  
 - Schedule updates  
 - System maintenance alerts  
 
-## Function
+Function
 Ensures real-time awareness of waste management status.

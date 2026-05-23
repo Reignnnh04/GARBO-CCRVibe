@@ -25,11 +25,15 @@ import type { MonthlyReport } from "@/types/app.types";
 // Props
 // ─────────────────────────────────────────────────────────────────────────────
 interface ReportsSectionProps {
-  report:           MonthlyReport;
-  availableMonths:  string[];
-  selectedMonth:    string;
-  onMonthChange:    (month: string) => void;
-  isLoading?:       boolean;
+  report: MonthlyReport;
+  availableMonths: string[];
+  selectedMonth: string;
+  onMonthChange: (month: string) => void;
+  isLoading?: boolean;
+
+  search: string;
+  selectedSitio: string;
+  dateRange: string;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -41,6 +45,9 @@ export function ReportsSection({
   selectedMonth,
   onMonthChange,
   isLoading = false,
+  search,
+  selectedSitio,
+  dateRange,
 }: ReportsSectionProps) {
   const [exportingCSV, setExportingCSV] = useState(false);
   const [exportingPDF, setExportingPDF] = useState(false);
@@ -68,6 +75,17 @@ export function ReportsSection({
   if (isLoading) return <ReportsSkeleton />;
 
   const rate = report.completionRate;
+  const filteredSitio = report.bySitio.filter((s) => {
+
+  const matchesSearch =
+    s.sitioName.toLowerCase().includes(search.toLowerCase());
+
+  const matchesSitio =
+    selectedSitio === "All Sitios" ||
+    s.sitioName === selectedSitio;
+
+  return matchesSearch && matchesSitio;
+});
   const rateVariant = rate >= 80 ? "success" : rate >= 50 ? "warning" : "danger";
 
   return (
@@ -209,7 +227,7 @@ export function ReportsSection({
                 </tr>
               </thead>
               <tbody>
-                {report.bySitio.map((s) => (
+                {filteredSitio.map((s) => (
                   <tr key={s.sitioId}>
                     <td className="font-medium text-[var(--color-text-primary)]">{s.sitioName}</td>
                     <td className="text-center text-[var(--color-success-text)] font-medium">{s.completed}</td>

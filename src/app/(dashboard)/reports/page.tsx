@@ -23,6 +23,14 @@ export default async function ReportsPage() {
     ? availableMonths
     : [monthKey, ...availableMonths];
 
+    if (!report) {
+  return (
+    <div className="p-6 text-center text-gray-500">
+      No reports available.
+    </div>
+  );
+}
+
   return (
     <ReportsClient
       initialReport={report}
