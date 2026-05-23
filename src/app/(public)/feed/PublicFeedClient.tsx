@@ -193,11 +193,9 @@ export default function PublicFeedClient({ initialData, initialTodayOps }: Props
                       <div className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-bg-page)] p-5">
                         <p className="text-xs uppercase tracking-[0.2em] text-[var(--color-text-muted)]">Status</p>
                         <p className="mt-3 text-base font-semibold text-[var(--color-text-primary)]">
-                          {sitioSchedulesToday.length > 0
-                            ? `${sitioSchedulesToday.length} route${sitioSchedulesToday.length !== 1 ? "s" : ""} today for ${selectedSitio}`
-                            : sitioSchedules.length > 0
-                              ? `No routes scheduled today for ${selectedSitio}`
-                              : `No active routes found for ${selectedSitio}`}
+                          {sitioSchedules.length > 0
+                            ? `${sitioSchedules.length} active route${sitioSchedules.length !== 1 ? "s" : ""} for ${selectedSitio}`
+                            : `No active routes found for ${selectedSitio}`}
                         </p>
                       </div>
                       <div className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-bg-page)] p-5">
@@ -211,9 +209,9 @@ export default function PublicFeedClient({ initialData, initialTodayOps }: Props
                     </div>
 
                     {/* Collection days for selected sitio */}
-                    {sitioSchedulesToday.length > 0 && (
+                    {sitioSchedules.length > 0 && (
                       <div className="space-y-2">
-                        {sitioSchedulesToday.map((s: any) => {
+                        {sitioSchedules.map((s: any) => {
                           const op = todayOpsMap.get(s.id);
                           const status = (op?.status ?? "Pending") as OperationStatus;
                           const showNote =
