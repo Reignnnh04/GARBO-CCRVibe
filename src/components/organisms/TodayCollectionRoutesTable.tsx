@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { StatusPill, StatusButtonGroup, statusNeedsNotes } from "@/components/atoms/StatusPill";
+import { StatusPill, StatusSelect, statusNeedsNotes } from "@/components/atoms/StatusPill";
 import { WasteCategoryPills } from "@/components/molecules/WasteCategoryPills";
 import { formatPickupWindow } from "@/lib/utils/schedule-display";
 import { todayISO } from "@/lib/utils/date";
@@ -117,14 +117,13 @@ export function TodayCollectionRoutesTable({ routes }: TodayCollectionRoutesTabl
                 </td>
                 <td className="px-4 py-3 min-w-[280px]">
                   <div className="space-y-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <StatusPill status={displayStatus} size="sm" />
-                      <StatusButtonGroup
-                        value={displayStatus}
-                        onChange={(s) => handleStatusChange(route, s)}
-                        disabled={isSaving}
-                      />
-                    </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <StatusSelect
+                      value={displayStatus}
+                      onChange={(s) => handleStatusChange(route, s)}
+                      disabled={isSaving}
+                    />
+                  </div>
                     {showNotes && (
                       <input
                         type="text"
